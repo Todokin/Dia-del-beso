@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión: Beso para Esmeralda</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff4d6d;
+            --secondary: #ff758f;
+            --text: #590d22;
+            --glass: rgba(255, 255, 255, 0.85);
+            /* Paletas de Fondo */
+            --sunset-start-top: #191970; 
+            --sunset-start-bottom: #FF4500; 
+            --sunset-end-top: #FF8C00; 
+            --sunset-end-bottom: #F08080; 
+            --night-top: #050814;
+            --night-bottom: #11183b;
+            --tech-green: #00e676;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #ff8fa3 0%, #ffb3c1 100%);
+            color: var(--text);
+            overflow-x: hidden;
+            height: 100vh;
+            transition: background 3s ease-in-out;
+            touch-action: none;
+        }
+
+        .container {
+            max-width: 500px; margin: 0 auto;
+            padding: 20px; text-align: center;
+            height: 100%; display: flex; flex-direction: column; justify-content: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .phase { display: none; animation: fadeIn 0.5s ease-in-out; }
+        .phase.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--glass); backdrop-filter: blur(10px);
+            border-radius: 20px; padding: 30px; border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            transition: all 1s ease;
+        }
+        
+        .card.night-mode { background: rgba(10, 15, 30, 0.8); color: white; border-color: rgba(255,255,255,0.2); }
+        .card.night-mode h3, .card.night-mode .instructions { color: #e2e8f0; }
+
+        .balance { font-size: 2.5rem; font-weight: 600; color: var(--primary); margin-bottom: 20px; }
+        .kiss-option {
+            background: white; border: 2px solid var(--primary); padding: 15px; margin: 10px 0;
+            width: 100%; border-radius: 12px; cursor: pointer;
+            transition: all 0.2s; font-size: 1rem; color: var(--primary); font-weight: 600;
+        }
+        .kiss-option:hover { transform: scale(1.03); background: var(--primary); color: white; }
+
+        /* Radar y Coordenadas */
+        .radar-box { height: 200px; position: relative; overflow: hidden; background: #2b2d42; border-radius: 20px; margin-top: 15px;}
+        .map-line { position: absolute; top: 50%; left: 10%; width: 80%; height: 2px; background: rgba(255,255,255,0.2); border-top: 2px dashed var(--secondary); }
+        .heart-icon { position: absolute; top: 50%; left: 10%; transform: translate(-50%, -50%); font-size: 2rem; transition: left 3s ease-in-out; }
+        .city-label { position: absolute; color: white; font-size: 0.8rem; top: 60%; }
+        .dynamic-text { font-weight: bold; color: var(--primary); }
+        .coordinates-display { color: white; font-size: 1.1rem; font-family: monospace; margin-top: 10px; }
+        .flashing { animation: flash 1s infinite; }
+        @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Lienzos de Juegos */
+        canvas { background: white; border-radius: 10px; border: 3px solid var(--primary); width: 100%; max-width: 400px; height: 300px; margin: 15px 0; cursor: pointer; transition: all 1s ease; }
+        #constelCanvas { background: #050814; border-color: #4a5568; }
+
+        /* Estilos del Escáner Biométrico */
+        .scanner-target {
+            width: 140px; height: 140px; border: 4px solid var(--primary); border-radius: 50%; margin: 30px auto;
+            position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 77, 109, 0.1); cursor: pointer; user-select: none; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .scanner-target:active { transform: scale(0.95); box-shadow: 0 0 20px var(--primary); }
+        .scanner-icon { font-size: 4rem; opacity: 0.8; }
+        .laser-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--tech-green);
+            box-shadow: 0 0 15px var(--tech-green); display: none; animation: scanAnim 1.2s linear infinite alternate;
+        }
+        @keyframes scanAnim { 0% { top: -5%; } 100% { top: 105%; } }
+        
+        .progress-container { width: 100%; background: #ddd; border-radius: 10px; overflow: hidden; margin-top: 15px; height: 12px; }
+        .progress-bar { height: 100%; width: 0%; background: var(--tech-green); transition: width 0.1s ease; }
+        #scannerText { font-family: monospace; color: var(--primary); font-weight: bold; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+
+        .score-board { font-size: 1.2rem; font-weight: bold; color: var(--primary); }
+        .instructions { font-size: 0.85rem; color: #666; margin-bottom: 5px; line-height: 1.3;}
+        h1 { font-family: 'Dancing Script', cursive; font-size: 2.8rem; margin-top: 0; color: var(--primary); }
+
+        /* Lluvia Final */
+        .rain-drop { position: fixed; top: -50px; z-index: 999; pointer-events: none; }
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <section id="phase1" class="phase active">
+        <div class="card">
+            <h1>Banco de Besos</h1>
+            <p>Saldo disponible para Esmeralda:</p>
+            <div class="balance">∞</div>
+            <p>Selecciona el envío de hoy:</p>
+            <button class="kiss-option" onclick="startRadar('Atrapa el Beso 📥')">Atrapa el Beso 📥</button>
+            <button class="kiss-option" onclick="startRadar('Reconocimiento de Esmeralda 👆')">Reconocimiento de Esmeralda 👆</button>
+            <button class="kiss-option" onclick="startRadar('Beso Infinito 💖')">Beso Infinito 💖</button>
+        </div>
+    </section>
+
+    <section id="phase2" class="phase">
+        <div class="card" style="background: rgba(0,0,0,0.7); color: white;">
+            <h2>Rastreando Envío...</h2>
+            <p>Preparando: <span id="radarKissType" class="dynamic-text" style="color: var(--secondary);"></span></p>
+            <div class="radar-box">
+                <div class="city-label" style="left: 10%;">Lima</div>
+                <div class="city-label" style="right: 10%;">Morropón</div>
+                <div class="map-line"></div>
+                <div id="flyingHeart" class="heart-icon">💋</div>
+            </div>
+            <div id="coordinatesDisplay" class="coordinates-display flashing">KM: ---</div>
+            <p id="statusUpdate" style="margin-top: 20px; font-weight: bold; font-size: 1.1rem;">Saliendo de Lima...</p>
+        </div>
+    </section>
+
+    <section id="phase3-game" class="phase">
+        <div class="card">
+            <h3>¡Interferencia! ⚠️</h3>
+            <p class="instructions">Desliza el dedo de izquierda a derecha para atrapar la energía del beso (💖, 💋) y esquiva la mala señal (📶, ⏰, 📚).</p>
+            <div class="score-board">Energía: <span id="scoreDisplay">0</span> / 10</div>
+            <canvas id="gameCanvas" width="400" height="300"></canvas>
+        </div>
+    </section>
+
+    <section id="phase3-scanner" class="phase">
+        <div class="card" id="scannerCard">
+            <h3>Seguridad de Envío 🔒</h3>
+            <p class="instructions">Mantén presionado tu pulgar en el círculo para verificar tu identidad y recibir el paquete.</p>
+            
+            <div class="scanner-target" id="touchArea" onmousedown="startScan(event)" onmouseup="stopScan(event)" onmouseleave="stopScan(event)" ontouchstart="startScan(event)" ontouchend="stopScan(event)">
+                <div class="scanner-icon">👆</div>
+                <div class="laser-line" id="laser"></div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="scanProgressFill"></div>
+            </div>
+            <p id="scannerText">Esperando huella...</p>
+        </div>
+    </section>
+
+    <section id="phase3-constel" class="phase">
+        <div class="card night-mode" id="constelCard">
+            <h3 style="color: #ffb3c1;">Bajo el mismo cielo ✨</h3>
+            <p class="instructions">Desliza el dedo para conectar las estrellas brillantes y formar nuestra constelación.</p>
+            <canvas id="constelCanvas" width="400" height="300"></canvas>
+        </div>
+    </section>
+
+    <section id="phase4" class="phase">
+        <div class="card">
+            <h1>¡Entrega Exitosa! 💋</h1>
+            <p>Has recibido un: <span id="finalKissType" class="dynamic-text" style="font-size: 1.3rem;"></span></p>
+            
+            <div style="background: white; padding: 15px; border-radius: 10px; margin: 20px 0; border-left: 5px solid var(--primary);">
+                <p id="mensajeDinamico" style="font-size: 1.1rem; font-style: italic; margin: 0;"></p>
+            </div>
+
+            <p><strong>De: Miguel para Esmeralda</strong></p>
+            <button class="kiss-option" onclick="location.reload()" style="margin-top: 15px;">Volver al Banco</button>
+        </div>
+    </section>
+</div>
+
+<script>
+    let selectedKiss = "";
+
+    function switchPhase(current, next) {
+        document.getElementById(current).classList.remove('active');
+        document.getElementById(next).classList.add('active');
+    }
+
+    function startRadar(type) {
+        selectedKiss = type;
+        document.getElementById('radarKissType').innerText = selectedKiss;
+        document.getElementById('finalKissType').innerText = selectedKiss;
+        
+        // --- INYECCIÓN DE FRASES DINÁMICAS ---
+        const mensajeFinal = document.getElementById('mensajeDinamico');
+        
+        if (type.includes('Atrapa')) {
+            mensajeFinal.innerText = '"¡Puntaje perfecto! Atrapaste toda la energía de mi envío. Guarda bien esos besos, mi corazón de meloncito, que muy pronto nos veremos y te los daré de verdad."';
+        } else if (type.includes('Reconocimiento')) {
+            mensajeFinal.innerText = '"Identidad confirmada: Si eres mi corazón de meloncito. Transferencia de amor al 100%. Espero que este beso escaneado directo a tu pantalla te dé toda la fuerza para sonreír hoy, corazón de meloncito."';
+        } else if (type.includes('Infinito')) {
+            mensajeFinal.innerText = '"Nuestras siluetas ya están juntas en este cielo digital, corazón de meloncito. Cuento los días para que mi mano vuelva a sostener la tuya de verdad."';
+        }
+        
+        switchPhase('phase1', 'phase2');
+        
+        const heart = document.getElementById('flyingHeart');
+        const status = document.getElementById('statusUpdate');
+        const coordinatesDisplay = document.getElementById('coordinatesDisplay');
+        const body = document.body;
+
+        body.style.background = `linear-gradient(to bottom, var(--sunset-start-top), var(--sunset-start-bottom))`;
+        
+        let totalKm = 1014;
+        let remainingKm = totalKm;
+        coordinatesDisplay.innerText = `KM: ${remainingKm}`;
+        
+        heart.style.transition = 'none';
+        heart.style.left = '10%';
+        setTimeout(() => { heart.style.transition = 'left 3s ease-in-out'; }, 50);
+
+        const kmInterval = setInterval(() => {
+            if (remainingKm > 5) {
+                remainingKm -= Math.floor(totalKm / (3 * 60)); 
+                coordinatesDisplay.innerText = `KM: ${remainingKm}`;
+            } else {
+                coordinatesDisplay.innerText = `KM: Llegó`;
+                clearInterval(kmInterval);
+            }
+        }, 1000 / 60); 
+
+        setTimeout(() => {
+            heart.style.left = '75%';
+            status.innerText = "Cruzando la distancia...";
+            status.style.color = "white";
+            
+            if (type.includes('Infinito')) {
+                body.style.background = `linear-gradient(to bottom, var(--night-top), var(--night-bottom))`;
+            } else {
+                body.style.background = `linear-gradient(to bottom, var(--sunset-end-top), var(--sunset-end-bottom))`;
+            }
+        }, 500);
+
+        setTimeout(() => {
+            clearInterval(kmInterval); 
+
+            if (type.includes('Atrapa')) {
+                status.innerText = "¡ALERTA! Interferencia detectada.";
+                status.style.color = "white"; 
+                setTimeout(() => { startCatchGame(); }, 2000);
+                
+            } else if (type.includes('Reconocimiento')) {
+                status.innerText = "Protocolo de seguridad requerido...";
+                status.style.color = "white"; 
+                setTimeout(() => { startScannerPhase(); }, 2000);
+                
+            } else if (type.includes('Infinito')) {
+                status.innerText = "¡Cielo despejado! Alineando estrellas...";
+                status.style.color = "#ffb3c1";
+                heart.style.left = '90%';
+                setTimeout(() => { startConstellation(); }, 2000);
+            }
+        }, 3500);
+    }
+
+    function resetBackground() {
+        document.body.style.background = `linear-gradient(135deg, #ff8fa3 0%, #ffb3c1 100%)`;
+    }
+
+    function triggerRain() {
+        for (let i = 0; i < 40; i++) {
+            let drop = document.createElement('div');
+            drop.classList.add('rain-drop');
+            drop.innerText = ["💋", "💖", "✨"][Math.floor(Math.random() * 3)];
+            drop.style.left = Math.random() * 100 + 'vw';
+            drop.style.fontSize = (Math.random() * 20 + 15) + 'px';
+            drop.style.animation = `fall ${Math.random() * 3 + 2}s linear forwards`;
+            document.body.appendChild(drop);
+            setTimeout(() => drop.remove(), 5000); 
+        }
+    }
+
+    // =====================================================================
+    // LÓGICA: ESCÁNER BIOMÉTRICO
+    // =====================================================================
+    let scanProgress = 0;
+    let scanInterval;
+    let decayInterval;
+    const laser = document.getElementById('laser');
+    const progressFill = document.getElementById('scanProgressFill');
+    const scannerText = document.getElementById('scannerText');
+    const scannerCard = document.getElementById('scannerCard');
+
+    function startScannerPhase() {
+        resetBackground();
+        switchPhase('phase2', 'phase3-scanner');
+        scanProgress = 0;
+        updateScannerUI();
+    }
+
+    function updateScannerUI() {
+        progressFill.style.width = `${scanProgress}%`;
+        
+        if (scanProgress === 0) {
+            scannerText.innerText = "Esperando huella...";
+        } else if (scanProgress > 0 && scanProgress < 30) {
+            scannerText.innerText = "Escaneando biométricos...";
+            scannerText.style.color = "var(--primary)";
+        } else if (scanProgress >= 30 && scanProgress < 65) {
+            scannerText.innerText = "Verificando destinataria...";
+        } else if (scanProgress >= 65 && scanProgress < 95) {
+            scannerText.innerText = "¡Identidad confirmada: Esmeralda!";
+            scannerText.style.color = "var(--tech-green)";
+        } else if (scanProgress >= 95 && scanProgress < 100) {
+            scannerText.innerText = "Transfiriendo energía desde Lima...";
+        }
+    }
+
+    function startScan(e) {
+        if(e) e.preventDefault(); 
+        if (scanProgress >= 100) return;
+        
+        clearInterval(decayInterval);
+        laser.style.display = 'block';
+        
+        scanInterval = setInterval(() => {
+            scanProgress += 1.5; 
+            
+            if (scanProgress >= 100) {
+                scanProgress = 100;
+                clearInterval(scanInterval);
+                laser.style.display = 'none';
+                scannerComplete();
+            }
+            updateScannerUI();
+        }, 50);
+    }
+
+    function stopScan(e) {
+        if(e) e.preventDefault();
+        if (scanProgress >= 100) return;
+        
+        clearInterval(scanInterval);
+        laser.style.display = 'none';
+        
+        decayInterval = setInterval(() => {
+            if (scanProgress > 0) {
+                scanProgress -= 2;
+                if (scanProgress < 0) scanProgress = 0;
+                updateScannerUI();
+            } else {
+                clearInterval(decayInterval);
+            }
+        }, 50);
+    }
+
+    function scannerComplete() {
+        scannerText.innerText = "¡ACCESO CONCEDIDO!";
+        scannerCard.style.boxShadow = "0 0 40px var(--tech-green)";
+        
+        setTimeout(() => {
+            switchPhase('phase3-scanner', 'phase4');
+            triggerRain();
+        }, 1500);
+    }
+
+    // =====================================================================
+    // LÓGICA: EL CIELO COMPARTIDO (CONSTELACIÓN)
+    // =====================================================================
+    const cCanvas = document.getElementById('constelCanvas');
+    const cCtx = cCanvas.getContext('2d');
+    let constelActive = false;
+    
+    const nodes = [
+        {x: 200, y: 150}, {x: 100, y: 70}, {x: 40, y: 150}, {x: 100, y: 230}, 
+        {x: 200, y: 150}, {x: 300, y: 70}, {x: 360, y: 150}, {x: 300, y: 230}, {x: 200, y: 150} 
+    ];
+    let currentNode = 0; let pointer = {x: 200, y: 150, active: false};
+    let bgStars = []; let silhouetteAlpha = 0; let finishedConstel = false;
+
+    function startConstellation() {
+        switchPhase('phase2', 'phase3-constel');
+        constelActive = true; currentNode = 0; finishedConstel = false; silhouetteAlpha = 0;
+        bgStars = [];
+        for(let i=0; i<80; i++) { bgStars.push({ x: Math.random()*400, y: Math.random()*300, r: Math.random()*1.5, alpha: Math.random() }); }
+        updateConstellation();
+    }
+
+    function drawSilhouettes() {
+        cCtx.save();
+        cCtx.globalAlpha = silhouetteAlpha;
+        cCtx.strokeStyle = "rgba(255, 215, 0, 0.9)"; cCtx.lineWidth = 2; cCtx.lineCap = "round"; cCtx.lineJoin = "round";
+        
+        // Esmeralda
+        cCtx.beginPath(); cCtx.arc(160, 160, 12, 0, Math.PI * 2); 
+        cCtx.moveTo(160, 172); cCtx.lineTo(160, 230); 
+        cCtx.moveTo(160, 185); cCtx.lineTo(200, 195); 
+        cCtx.moveTo(148, 160); cCtx.lineTo(145, 195); 
+        cCtx.moveTo(172, 160); cCtx.lineTo(175, 195); cCtx.stroke();
+        
+        // Miguel
+        cCtx.beginPath(); cCtx.arc(240, 140, 14, 0, Math.PI * 2); 
+        cCtx.moveTo(240, 154); cCtx.lineTo(240, 230); 
+        cCtx.moveTo(240, 175); cCtx.lineTo(200, 195); cCtx.stroke();
+        cCtx.strokeRect(230, 135, 8, 5); cCtx.strokeRect(242, 135, 8, 5);
+        
+        // Corazón
+        cCtx.fillStyle = "rgba(255, 77, 109, " + silhouetteAlpha + ")"; cCtx.font = "20px Arial"; cCtx.fillText("💖", 188, 192);
+        cCtx.restore();
+    }
+
+    function updateConstellation() {
+        if (!constelActive) return;
+        cCtx.clearRect(0, 0, 400, 300);
+        cCtx.fillStyle = "#050814"; cCtx.fillRect(0, 0, 400, 300);
+
+        bgStars.forEach(s => {
+            s.alpha += (Math.random() - 0.5) * 0.1;
+            if(s.alpha > 1) s.alpha = 1; if(s.alpha < 0.2) s.alpha = 0.2;
+            cCtx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+            cCtx.beginPath(); cCtx.arc(s.x, s.y, s.r, 0, Math.PI*2); cCtx.fill();
+        });
+
+        cCtx.strokeStyle = "rgba(255, 255, 255, 0.8)"; cCtx.lineWidth = 3; cCtx.beginPath();
+        cCtx.moveTo(nodes[0].x, nodes[0].y);
+        for(let i=1; i<=currentNode; i++) { cCtx.lineTo(nodes[i].x, nodes[i].y); }
+        if(pointer.active && !finishedConstel) { cCtx.lineTo(pointer.x, pointer.y); }
+        cCtx.stroke();
+
+        nodes.forEach((n, index) => {
+            cCtx.fillStyle = index <= currentNode ? "#ffb3c1" : "white";
+            cCtx.shadowColor = index <= currentNode ? "#ff4d6d" : "transparent";
+            cCtx.shadowBlur = index <= currentNode ? 15 : 0;
+            cCtx.beginPath(); cCtx.arc(n.x, n.y, index === currentNode+1 ? 8 : 5, 0, Math.PI*2); cCtx.fill();
+            cCtx.shadowBlur = 0; 
+        });
+
+        if(finishedConstel) { if(silhouetteAlpha < 1) silhouetteAlpha += 0.02; drawSilhouettes(); }
+        requestAnimationFrame(updateConstellation);
+    }
+
+    function handlePointer(x, y) {
+        if(finishedConstel) return;
+        pointer.x = x; pointer.y = y; pointer.active = true;
+        let target = nodes[currentNode + 1];
+        if(target) {
+            let dist = Math.hypot(target.x - x, target.y - y);
+            if(dist < 30) {
+                currentNode++;
+                if(currentNode === nodes.length - 1) {
+                    finishedConstel = true; pointer.active = false;
+                    setTimeout(() => {
+                        document.getElementById('constelCard').classList.remove('night-mode');
+                        resetBackground(); cCanvas.style.background = "transparent";
+                    }, 2000);
+                    setTimeout(() => { constelActive = false; switchPhase('phase3-constel', 'phase4'); triggerRain(); }, 4500); 
+                }
+            }
+        }
+    }
+
+    cCanvas.addEventListener('mousedown', (e) => { let rect = cCanvas.getBoundingClientRect(); handlePointer(e.clientX - rect.left, e.clientY - rect.top); });
+    cCanvas.addEventListener('mousemove', (e) => { if(!pointer.active) return; let rect = cCanvas.getBoundingClientRect(); handlePointer(e.clientX - rect.left, e.clientY - rect.top); });
+    cCanvas.addEventListener('mouseup', () => pointer.active = false);
+    cCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); let rect = cCanvas.getBoundingClientRect(); handlePointer(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top); }, {passive: false});
+    cCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); let rect = cCanvas.getBoundingClientRect(); handlePointer(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top); }, {passive: false});
+    cCanvas.addEventListener('touchend', () => pointer.active = false);
+
+    // =====================================================================
+    // LÓGICA: ATRAPA LA SEÑAL
+    // =====================================================================
+    const gCanvas = document.getElementById('gameCanvas');
+    const gCtx = gCanvas.getContext('2d');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    let gameActive = false; let score = 0; let frameCount = 0;
+    let player = { x: 170, y: 240, w: 60, h: 50 }; let fallingItems = [];
+    const goodEmojis = ["💖", "💋", "💌"]; const badEmojis = ["📶", "⏰", "📚"];
+    const emojiFont = "40px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', Arial, sans-serif";
+    const playerFont = "45px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', Arial, sans-serif";
+
+    function startCatchGame() {
+        resetBackground(); switchPhase('phase2', 'phase3-game');
+        score = 0; frameCount = 0; fallingItems = []; scoreDisplay.innerText = score; gameActive = true; updateGame();
+    }
+
+    function flashScreen(color) { gCtx.fillStyle = color; gCtx.fillRect(0, 0, 400, 300); gCtx.fillStyle = "black"; gCtx.globalAlpha = 1.0; }
+
+    function updateGame() {
+        if (!gameActive) return;
+        gCtx.clearRect(0, 0, 400, 300); frameCount++;
+        gCtx.textAlign = "center"; gCtx.textBaseline = "middle";
+        gCtx.shadowColor = "transparent"; gCtx.shadowBlur = 0; gCtx.globalAlpha = 1.0; gCtx.fillStyle = "black";
+        gCtx.font = playerFont; gCtx.fillText("📥", player.x + player.w / 2, player.y + player.h / 2);
+
+        if (frameCount % 60 === 0) { 
+            let isGood = Math.random() > 0.4; let arr = isGood ? goodEmojis : badEmojis;
+            fallingItems.push({ x: Math.random() * 350 + 25, y: -30, w: 40, h: 40, speed: Math.random() * 1.5 + 1.2, type: isGood ? 'good' : 'bad', emoji: arr[Math.floor(Math.random() * arr.length)] });
+        }
+
+        for (let i = 0; i < fallingItems.length; i++) {
+            let item = fallingItems[i]; item.y += item.speed;
+            gCtx.font = emojiFont; gCtx.fillText(item.emoji, item.x, item.y);
+            let dist = Math.hypot((player.x + 30) - item.x, (player.y + 25) - item.y);
+            if (dist < 45) {
+                if (item.type === 'good') { score++; flashScreen("rgba(76, 175, 80, 0.2)"); } else { score = Math.max(0, score - 2); flashScreen("rgba(255, 77, 109, 0.3)"); }
+                scoreDisplay.innerText = score; fallingItems.splice(i, 1); i--; continue;
+            }
+        }
+        fallingItems = fallingItems.filter(i => i.y - 30 < 300);
+        if (score >= 10) { gameActive = false; setTimeout(() => { switchPhase('phase3-game', 'phase4'); triggerRain(); }, 500); return; }
+        requestAnimationFrame(updateGame);
+    }
+
+    function movePlayer(e) {
+        let rect = gCanvas.getBoundingClientRect(); let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        let x = clientX - rect.left; if (x < 30) x = 30; if (x > 370) x = 370; player.x = x - 30;
+    }
+
+    gCanvas.addEventListener('mousemove', movePlayer);
+    gCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); movePlayer(e); }, { passive: false });
+</script>
+
+</body>
+</html>
